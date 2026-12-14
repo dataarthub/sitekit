@@ -24,14 +24,24 @@ export interface MarketingAuthorizationContext<TEnv> {
   /** Specific operation requested by the route. */
   operation: MarketingOperation;
 }
-type Campaign = {source:string;medium:string;campaign:string;content?:string};
+/** Public identifiers used to match a registered UTM tuple. */
+export interface RegisteredMarketingCampaign {
+  /** Lowercase source identifier, from 1 to 32 characters. */
+  source: string;
+  /** Lowercase medium identifier, from 1 to 32 characters. */
+  medium: string;
+  /** Lowercase UUID v4 campaign identifier. */
+  campaign: string;
+  /** Optional lowercase UUID v4 creative identifier. */
+  content?: string;
+}
 /**
  * Host-owned authorization and provider bindings.
  * @typeParam TEnv - Server binding environment.
  */
 export interface MarketingHandlerOptions<TEnv> {
   /** Resolve public campaign dimensions for the verified site. Omission disables campaign attribution. */
-  loadCampaigns?: (env:TEnv, scope:MarketingScope) => Promise<readonly Campaign[]>;
+  loadCampaigns?: (env:TEnv, scope:MarketingScope) => Promise<readonly RegisteredMarketingCampaign[]>;
   /**
    * Resolves the public event site's scope from server configuration.
    * @param env - Server bindings.
@@ -145,7 +155,7 @@ export function createMarketingHandler<TEnv>(options: MarketingHandlerOptions<TE
         const catalogOnly = !!input && typeof input === 'object' && 'campaignCatalog' in input &&
           input.campaignCatalog === true && Object.keys(input).length === 1;
         const batch = catalogOnly ? undefined : parseAnalyticsBatch(input);
-        let campaigns: Campaign[] = [];
+        let campaigns: RegisteredMarketingCampaign[] = [];
         if (options.loadCampaigns && (catalogOnly || batch?.events.some(e => e.campaign?.campaign))) {
           try {
             const rows = await options.loadCampaigns(env, scope);

@@ -69,6 +69,8 @@
     "management/index.ts",
     "management/managed.test.ts",
     "management/managed.ts",
+    "management/marketing-transfer.test.ts",
+    "management/marketing-transfer.ts",
     "management/standalone-transfer.test.ts",
     "management/standalone-transfer.ts",
     "management/standalone.test.ts",
