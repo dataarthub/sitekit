@@ -1,3 +1,4 @@
+import { createMarketingTransfer, marketingReplacements } from './marketing-transfer.js';
 import { ManagementFault, parseSettingsRecord } from '@alneas/sitekit/management';
 import type { ManagementScope } from '@alneas/sitekit/management';
 import type { MarketingDatabase, MarketingStatement } from '../marketing/types.js';
@@ -9,7 +10,6 @@ export const transferBusinessSchemaSql = `CREATE TABLE IF NOT EXISTS sitekit_tra
 CREATE TABLE IF NOT EXISTS sitekit_transfer_coverage(tenant_id TEXT NOT NULL,site_id TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(tenant_id,site_id));
 CREATE TABLE IF NOT EXISTS sitekit_transfer_history(tenant_id TEXT NOT NULL,site_id TEXT NOT NULL,kind TEXT NOT NULL,item_key TEXT NOT NULL,payload TEXT NOT NULL,PRIMARY KEY(tenant_id,site_id,kind,item_key));`;
 type Row = Record<string, any>;
-const recordColumns = ['tenant_id', 'site_id', 'kind', 'record_id', 'fingerprint', 'write_id', 'occurred_at', 'attribution_id', 'event_name', 'outcome_kind', 'source', 'medium', 'campaign', 'amount_minor', 'currency'];
 /**
  * Adapts real standalone D1 state to the server-only canonical transfer protocol.
  * @param o - Verified operation input.
@@ -61,8 +61,8 @@ export function createStandaloneTransferData(o: {
         if (state.oauth.some(n => Date.parse(n.expiresAt) > Date.now())) throw new ManagementFault('conflict');
         for (const account of state.accounts) items.push({ kind: 'account', key: account.view.id, value: account }); for (const job of state.jobs) items.push({ kind: 'job', key: job.view.id, value: job }); for (const p of state.publications) items.push({ kind: 'publication', key: p.key, value: p });
       }
-      for (const row of await all('sitekit_marketing_records')) items.push({ kind: 'measurement', key: JSON.stringify([row.kind, row.record_id]), value: row });
-      for (const row of await all('sitekit_marketing_revocations')) items.push({ kind: 'revocation', key: row.reference_hash, value: row });
+      const marketing = createMarketingTransfer(s, async (sql, values) => (await db.prepare(sql).bind(...values).all<Row>()).results);
+      for (const item of await marketing.exportTransfer()) items.push(item);
       for (const row of await all('sitekit_standalone_effects')) items.push({ kind: 'standalone-effect', key: row.application_id, value: row });
       const coverage = await db.prepare('SELECT payload FROM sitekit_transfer_coverage WHERE tenant_id=? AND site_id=?').bind(...args).first<{
         /** Trusted server-supplied operation value. */
@@ -93,14 +93,14 @@ export function createStandaloneTransferData(o: {
       const jobs = items.filter(i => i.kind === 'job').map(i => i.value as SocialState['jobs'][number]); if (jobs.some(j => ['publishing', 'unknown'].includes(j.view.status))) throw new ManagementFault('conflict');
       const state: SocialState = { schemaVersion: 1, ...s, accounts: items.filter(i => i.kind === 'account').map(i => i.value as SocialState['accounts'][number]), jobs, publications: items.filter(i => i.kind === 'publication').map(i => i.value as SocialState['publications'][number]), oauth: [] };
       const statements: MarketingStatement[] = [prior ? assertion('EXISTS(SELECT 1 FROM sitekit_management_settings WHERE tenant_id=? AND site_id=? AND version=? AND epoch=?)', [...args, prior.snapshot.version, prior.snapshot.authority.epoch]) : assertion('NOT EXISTS(SELECT 1 FROM sitekit_management_settings WHERE tenant_id=? AND site_id=?)', args)];
-      for (const table of ['sitekit_management_settings', 'sitekit_social_state', 'sitekit_marketing_records', 'sitekit_marketing_revocations', 'sitekit_standalone_effects', 'sitekit_standalone_runtime', 'sitekit_transfer_coverage', 'sitekit_transfer_history']) statements.push(db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND site_id=?`).bind(...args));
+      for (const table of ['sitekit_management_settings', 'sitekit_social_state', 'sitekit_standalone_effects', 'sitekit_standalone_runtime', 'sitekit_transfer_coverage', 'sitekit_transfer_history']) statements.push(db.prepare(`DELETE FROM ${table} WHERE tenant_id=? AND site_id=?`).bind(...args));
       statements.push(db.prepare('INSERT INTO sitekit_management_settings VALUES(?,?,?,?,?)').bind(...args, root.snapshot.version, epoch, JSON.stringify(root)), db.prepare('INSERT INTO sitekit_social_state VALUES(?,?,?,?)').bind(...args, 1, JSON.stringify(state)));
       for (const [section, value] of Object.entries(root.snapshot.sections)) if (value.effective) statements.push(db.prepare('INSERT INTO sitekit_standalone_runtime VALUES(?,?,?,?,?)').bind(...args, section, value.application?.id ?? 'transfer:' + id, JSON.stringify(value.effective.value)));
+      for (const { sql, values } of marketingReplacements(s, items)) statements.push(db.prepare(sql).bind(...values));
       for (const item of items) {
+        if (item.kind === 'measurement' || item.kind === 'revocation') continue;
         const v = item.value as Row;
-        if (item.kind === 'measurement') statements.push(insert('sitekit_marketing_records', recordColumns, v));
-        else if (item.kind === 'revocation') statements.push(insert('sitekit_marketing_revocations', ['tenant_id', 'site_id', 'reference_hash', 'forgotten_at'], v));
-        else if (item.kind === 'standalone-effect') { if (v.tenant_id !== s.tenantId || v.site_id !== s.siteId) throw new ManagementFault('conflict'); statements.push(insert('sitekit_standalone_effects', ['tenant_id', 'site_id', 'application_id', 'receipt_id', 'section', 'saved_revision', 'epoch', 'status', 'value', 'applied_at'], v)) }
+        if (item.kind === 'standalone-effect') { if (v.tenant_id !== s.tenantId || v.site_id !== s.siteId) throw new ManagementFault('conflict'); statements.push(insert('sitekit_standalone_effects', ['tenant_id', 'site_id', 'application_id', 'receipt_id', 'section', 'saved_revision', 'epoch', 'status', 'value', 'applied_at'], v)) }
         else if (item.kind === 'coverage') { if (item.key !== 'collection' || !Number.isFinite(Date.parse(v.startedAt))) throw new ManagementFault('invalid'); statements.push(db.prepare('INSERT INTO sitekit_transfer_coverage VALUES(?,?,?)').bind(...args, JSON.stringify(v))) }
         else if (!['settings', 'account', 'job', 'publication'].includes(item.kind)) statements.push(db.prepare('INSERT INTO sitekit_transfer_history VALUES(?,?,?,?,?)').bind(...args, item.kind, item.key, JSON.stringify(v)));
       }

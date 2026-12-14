@@ -25,3 +25,12 @@ describe('analytics client', () => {
     });
   });
 });
+
+it('rejects private paths and never hands custom contact fields to a provider',async()=>{
+ const events:unknown[]=[]
+ const client=createAnalyticsClient({track:e=>{events.push(e)}},{siteId:'hotel'})
+ await client.track({event:'page_view',pagePath:'/guest/secret'})
+ await client.track({event:'page_view',pagePath:'/rooms',metadata:{note:'secret'},contentId:'secret',eventId:'secret',referrer:'secret',campaign:{campaign:'secret'},sessionId:'secret'})
+ expect(events).toHaveLength(1)
+ expect(JSON.stringify(events)).not.toContain('secret')
+})

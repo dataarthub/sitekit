@@ -71,6 +71,8 @@ export interface StandaloneConfiguration {
 }
 /** Server bindings. Public browser entries cannot import these secrets. */
 export interface StandaloneBindings {
+  /** Resolve approved public campaign identifiers for the active site. */
+  loadCampaigns?: import('../marketing/handler.js').MarketingHandlerOptions<unknown>['loadCampaigns'];
   /** Optional stable authority channel and authenticated EAOS delegation. Required on every instance before connecting. */
 
 

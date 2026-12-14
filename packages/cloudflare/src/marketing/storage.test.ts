@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { DatabaseSync } from 'node:sqlite';
-import { createD1MarketingServices, marketingSchemaSql } from './index.js';
+import { createStoredMarketingServices, createD1MarketingServices, marketingSchemaSql } from './index.js';
 import { sqliteBinding } from './testing.test.js';
 
 const now = '2026-10-23T00:00:00.000Z';
@@ -126,4 +126,46 @@ describe('standalone measurement on real SQLite', () => {
       SELECT 'tenant','a','event',CAST(v AS TEXT),'hash','write','2026-10-10T00:00:00.000Z','page_view' FROM n`);
     await expect(service.analytics.report(query)).rejects.toThrow(/10000/);
   });
+});
+
+it('uses scoped storage operations without a database or SQL interpreter', async () => {
+  const scope = { tenantId: 'tenant', siteId: 'a' };
+  const calls: string[] = [];
+  let hash = '';
+  const service = createStoredMarketingServices({
+    scope, startedAt: query.from, now: () => new Date(now),
+    store: {
+      async write(site, rows) {
+        expect(site).toEqual(scope);
+        const row = rows[0]!;
+        expect(row.record_id).toBe('e1');
+        expect(row.attribution_id).toMatch(/^[0-9a-f]{64}$/);
+        hash = row.attribution_id!;
+        calls.push(row.kind);
+        return rows.map(item => item.writeId);
+      },
+      async report(site, range) {
+        expect(site).toEqual(scope);
+        expect(range).toMatchObject({from:new Date(query.from).toISOString(), to:query.to});
+        calls.push('report');
+        return [];
+      },
+      async forget(site, request) {
+        expect(site).toEqual(scope);
+        expect(request.referenceHash).toBe(hash);
+        calls.push('forget');
+      },
+      async purge(site, cutoff) {
+        expect(site).toEqual(scope);
+        expect(cutoff).toBe('2026-07-25T00:00:00.000Z');
+        calls.push('purge');
+        return 2;
+      },
+    },
+  });
+  await service.analytics.ingest({events:[event()]});
+  await service.analytics.report(query);
+  await service.analytics.forget(attributionId);
+  expect(await service.analytics.purge()).toBe(2);
+  expect(calls).toEqual(['event','report','forget','purge']);
 });

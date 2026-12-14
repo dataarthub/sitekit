@@ -1,3 +1,4 @@
+import { privatePage } from './private-page.js';
 import {
   createAnalyticsEvent,
   type AnalyticsEvent,
@@ -69,12 +70,15 @@ export function createAnalyticsClient(
      track(input: TrackInput): Promise<void> } {
   return {
     async track(input) {
+      const pagePath = input.pagePath ?? defaults.pagePath ?? '/';
+      if (!pagePath.startsWith('/') || pagePath.startsWith('//') || /[?#\\]/.test(pagePath) ||
+          privatePage(new URL(pagePath, 'https://example.invalid'))) return;
       await provider.track(createAnalyticsEvent({
-        ...input,
+        event: input.event, consent: input.consent,
         siteId: defaults.siteId,
-        sessionId: input.sessionId ?? defaults.sessionId,
-        anonymousId: input.anonymousId ?? defaults.anonymousId,
-        pagePath: input.pagePath ?? defaults.pagePath ?? '/',
+        sessionId: defaults.sessionId,
+        anonymousId: defaults.anonymousId,
+        pagePath,
       }));
     },
   };

@@ -155,7 +155,7 @@ export function createStandaloneHost(configuration: StandaloneConfiguration, bin
           const s = (await standaloneRecord(db, scope)).snapshot;
           const runtime = await readStandaloneRuntime(db, scope);
           if (s.authority.kind !== 'standalone' || s.authority.status !== 'active' || !runtime.measurement?.enabled) return json({ accepted: 0 }, 202);
-          const services = await measurement(); return execute('ingest',()=>createMarketingHandler({ publicScope: () => scope, services: () => services, authorize: () => null })(request, {}),r=>r.status>=500);
+          const services = await measurement(); return execute('ingest',()=>createMarketingHandler({ ...(bindings.loadCampaigns ? {loadCampaigns:bindings.loadCampaigns} : {}), publicScope: () => scope, services: () => services, authorize: () => null })(request, {}),r=>r.status>=500);
         }
         if (url.pathname==='/api/sitekit/publication') {
           if(!bindings.publicationKey)return json({error:'unauthorized'},401);

@@ -5,10 +5,11 @@ import { sqliteBinding } from './testing.test.js';
 
 const databases: DatabaseSync[] = [];
 afterEach(() => { for (const db of databases.splice(0)) db.close(); });
-function setup() {
+function setup(catalog: {source:string;medium:string;campaign:string}[] = []) {
   const db = new DatabaseSync(':memory:'); databases.push(db); db.exec(marketingSchemaSql);
   const database = sqliteBinding(db);
   return createMarketingHandler({
+    loadCampaigns:async()=>catalog,
     publicScope: () => ({ siteId: 'public-site' }),
     services: (_env: unknown, scope) => createD1MarketingServices({ database, scope, startedAt: '2026-09-01T00:00:00Z', now: () => new Date('2026-10-23T00:00:00Z') }),
     authorize: ({ request }) => request.headers.get('Authorization') === 'Bearer test-fixture' ? { scope: { siteId: 'public-site' }, outcomeSource: 'forms' } : null,
@@ -66,3 +67,39 @@ it('accepts authenticated CSV spending and returns a permanent range error for u
   expect((await handle(req(period.replace('2026-10-01', '2026-01-01'), undefined, true), {})).status).toBe(400);
   expect((await handle(req(period.replace('2026-10-01', '2026-08-15'), undefined, true), {})).status).toBe(422);
 });
+
+it('attributes trusted bookings to an approved campaign and drops forged labels before storage',async()=>{
+ const id='d6240fc2-62bd-4a22-89dc-ba2438ab0406'
+ const campaign={source:'instagram',medium:'paid_social',campaign:id}
+ const handle=setup([campaign])
+ const attributionId='b51e17ab-67f6-42ae-a63c-55e97ed7af92'
+ const post=(eventId:string,data:unknown)=>handle(req('/api/analytics',{events:[{siteId:'public-site',eventId,event:'page_view',pagePath:'/',consent:'analytics',occurredAt:'2026-10-11T00:00:00Z',attributionId,campaign:data}]}),{})
+ expect(await (await handle(req('/api/analytics',{campaignCatalog:true}),{})).json()).toEqual({campaigns:[campaign]})
+ expect((await post('one',campaign)).status).toBe(202)
+ expect((await post('two',{...campaign,source:'private'})).status).toBe(202)
+ expect((await handle(req('/api/marketing/outcomes',{...outcome,kind:'booking',attributionId,amountMinor:30000,currency:'JPY'},true),{})).status).toBe(202)
+ const report=await (await handle(req(period,undefined,true),{})).json() as {campaigns:unknown[]}
+ expect(JSON.stringify(report)).not.toContain('private')
+ expect(report.campaigns).toContainEqual(expect.objectContaining({campaign:id,confirmedConversions:1,revenueMinor:30000}))
+})
+
+it('deduplicates a lost receipt after catalog removal without reassigning old or new visits',async()=>{
+ const campaign={source:'instagram',medium:'paid_social',campaign:'d6240fc2-62bd-4a22-89dc-ba2438ab0406'}
+ const catalog=[campaign],handle=setup(catalog)
+ const view={siteId:'public-site',eventId:'first',event:'page_view',pagePath:'/',consent:'analytics',occurredAt:'2026-10-11T00:00:00Z',campaign}
+ const send=(...events:unknown[])=>handle(req('/api/analytics',{events}),{})
+ expect((await send(view)).status).toBe(202)
+ expect(await (await send(view)).json()).toMatchObject({duplicateEventIds:['first']})
+ catalog.pop()
+ const second={...view,eventId:'second'}
+ const replay=await send(view,second)
+ expect(replay.status).toBe(202)
+ expect(await replay.json()).toEqual({accepted:2,rejected:0,duplicateEventIds:['first']})
+ expect((await send({...view,event:'cta_click'})).status).toBe(409)
+ expect((await send({...view,campaign:{...campaign,source:'facebook'}})).status).toBe(409)
+ catalog.push(campaign)
+ expect(await (await send(second)).json()).toMatchObject({duplicateEventIds:['second']})
+ const report=await (await handle(req(period,undefined,true),{})).json() as {totals:{pageViews:number};campaigns:any[]}
+ expect(report.totals.pageViews).toBe(2)
+ expect(report.campaigns.find(r=>r.campaign===campaign.campaign)?.pageViews).toBe(1)
+})

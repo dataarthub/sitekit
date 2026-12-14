@@ -13,3 +13,4 @@ export type {SiteTransferItem,SiteTransferData,SiteTransferArchive,SiteTransferP
 export {createD1TransferArchive} from './transfer-archive.js';
 export {createStandaloneTransferData,transferBusinessSchemaSql} from './standalone-transfer.js';
 export {createAuthorityDeliveryDriver} from './authority-driver.js';
+export { createMarketingTransfer } from './marketing-transfer.js';

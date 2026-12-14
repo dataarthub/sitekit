@@ -1,18 +1,30 @@
 import type { MarketingCampaignReport, MarketingMetrics, MarketingReport, MarketingReportQuery } from '@alneas/sitekit/marketing';
 
-// Internal persisted row; identifiers and fingerprints never leave reporting responses.
+/** Normalized measurement for server-side reporting. Never expose these identifiers to clients. */
 export interface MarketingRecord {
+  /** Record category, one of event, outcome or spend. */
   kind: string;
+  /** Stable identifier within the site and category. */
   record_id: string;
+  /** Canonical UTC instant with millisecond precision. */
   occurred_at: string;
+  /** SHA-256 attribution reference, or null for anonymous or revoked records. */
   attribution_id: string | null;
+  /** Consented analytics event name, when applicable. */
   event_name: string | null;
+  /** Trusted conversion category, either booking or lead. */
   outcome_kind: string | null;
+  /** Campaign source on an event or spending record. */
   source: string | null;
+  /** Campaign medium on an event or spending record. */
   medium: string | null;
+  /** Campaign name on an event or spending record. */
   campaign: string | null;
+  /** Integer spending or revenue in minor currency units. */
   amount_minor: number | null;
+  /** Currency code for the monetary amount. */
   currency: string | null;
+  /** JSON object containing source, medium and campaign for the attributed outcome, or null. */
   acquisition?: string | null;
 }
 function metrics(): MarketingMetrics {

@@ -1,3 +1,4 @@
+import { rememberCampaignIdentity } from './storage.js';
 import { parseAnalyticsBatch } from '@alneas/sitekit/analytics';
 import { parseMarketingOutcome, parseMarketingReportQuery, parseMarketingScope, parseMarketingSpendImport, parseMarketingSpendCsv } from '@alneas/sitekit/marketing';
 import type { MarketingScope, MarketingServices } from '@alneas/sitekit/marketing';
@@ -23,11 +24,14 @@ export interface MarketingAuthorizationContext<TEnv> {
   /** Specific operation requested by the route. */
   operation: MarketingOperation;
 }
+type Campaign = {source:string;medium:string;campaign:string;content?:string};
 /**
  * Host-owned authorization and provider bindings.
  * @typeParam TEnv - Server binding environment.
  */
 export interface MarketingHandlerOptions<TEnv> {
+  /** Resolve public campaign dimensions for the verified site. Omission disables campaign attribution. */
+  loadCampaigns?: (env:TEnv, scope:MarketingScope) => Promise<readonly Campaign[]>;
   /**
    * Resolves the public event site's scope from server configuration.
    * @param env - Server bindings.
@@ -137,7 +141,32 @@ export function createMarketingHandler<TEnv>(options: MarketingHandlerOptions<TE
         return json(await service.campaigns.importSpend(input), 202);
       }
       const input = await readJson(request);
-      if (publicIntake) return json(await service.analytics.ingest(parseAnalyticsBatch(input)), 202);
+      if (publicIntake) {
+        const catalogOnly = !!input && typeof input === 'object' && 'campaignCatalog' in input &&
+          input.campaignCatalog === true && Object.keys(input).length === 1;
+        const batch = catalogOnly ? undefined : parseAnalyticsBatch(input);
+        let campaigns: Campaign[] = [];
+        if (options.loadCampaigns && (catalogOnly || batch?.events.some(e => e.campaign?.campaign))) {
+          try {
+            const rows = await options.loadCampaigns(env, scope);
+            const id = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+            if (rows.length <= 5000) campaigns = rows.filter(row =>
+              /^[a-z][a-z_]{0,31}$/.test(row.source) && /^[a-z][a-z_]{0,31}$/.test(row.medium) &&
+              id.test(row.campaign) && (row.content === undefined || id.test(row.content))
+            ).map(({source,medium,campaign,content}) => ({source,medium,campaign,...(content ? {content} : {})}));
+          } catch { /* No campaign dimensions on a failed registry read. */ }
+        }
+        if (!batch) return json({campaigns});
+        rememberCampaignIdentity(batch);
+        for (const event of batch.events) {
+          const c = event.campaign;
+          const match = c && campaigns.find(row => row.source === c.source && row.medium === c.medium &&
+            row.campaign === c.campaign && row.content === c.content);
+          delete event.campaign;
+          if (match) event.campaign = match;
+        }
+        return json(await service.analytics.ingest(batch), 202);
+      }
       if (operation === 'outcome') {
         const value = parseMarketingOutcome(input);
         if (!principal!.outcomeSource || value.source !== principal!.outcomeSource) return json({ error: 'source_not_allowed' }, 403);

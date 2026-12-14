@@ -1,6 +1,7 @@
 {
   "origin": "https://example.test",
   "scope": {"tenantId":"standalone","siteId":"example"},
+  "campaigns":[],
   "startedAt":"2026-10-23T00:00:00Z",
   "access":{"issuer":"https://your-team.cloudflareaccess.com","audience":"REPLACE_WITH_ACCESS_AUDIENCE"},
   "administrators":["local-editor"],
