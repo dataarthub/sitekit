@@ -20,7 +20,7 @@
   ],
   "publicAppkitVersions": {
     "@alneas/appkit-core": "0.2.2",
-    "@alneas/appkit-react": "0.3.1"
+    "@alneas/appkit-react": "0.3.2"
   },
   "publicCoreDirectories": [
     "access",

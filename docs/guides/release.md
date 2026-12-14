@@ -120,11 +120,8 @@ A prepared bundle establishes local source/artifact identity and completed check
 - Missing tags after successful publication: verify existing integrity and repair only missing required mappings; the release remains incomplete until confirmed.
 - Generated-document drift: edit canonical sources, run `bun run docs:prepare`, then rerun checks. Keep operator receipts outside approved public content.
 
-### 0.2.0 Appkit and documentation adoption
+### Verify the SiteKit 0.3.0 pair
 
-The unreleased 0.2.0 entries include optional Appkit Core 0.2.1 and React 0.3.0.
-The optional React peer now requires ^0.3.0; update that consumer dependency with
-SiteKit. React 0.3.0 itself declares Core 0.2.0 exactly, so a nested copy can remain
-without overriding upstream metadata. Both installed versions are verified.
-English and Japanese GitHub READMEs are paired; generated package README copies
-are checked for freshness. Portal ingestion still follows confirmed delivery.
+Deliver Core 0.3.0 before Cloudflare 0.3.0. The Cloudflare adapter requires Core
+`^0.3.0`. Build and test the pair with Appkit Core 0.2.2 and Appkit React 0.3.2.
+Advance the portal source revision after both packages are installable from npm.

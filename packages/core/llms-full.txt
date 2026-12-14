@@ -32,10 +32,10 @@ Add public editing and storage adapters where needed; domain templates and advan
 
 ## Quickstart
 
-Use Node.js 24+. Bun 1.4.0 is used for repository development and the commands below; installed consumers may use npm, pnpm or Yarn. These guides target the 0.2.1 release candidate. Until that version is confirmed readable from npm, start with its locally packed public core artifact from a verified source candidate. Appkit Core 0.2.2 / React 0.3.1 is available from npmjs when using the optional React screen.
+Use Node.js 24+. Bun 1.4.0 is used for repository development and the commands below; installed consumers may use npm, pnpm or Yarn. These guides target the 0.3.0 release candidate. Until that version is confirmed readable from npm, start with its locally packed public core artifact from a verified source candidate. Appkit Core 0.2.2 / React 0.3.2 is available from npmjs when using the optional React screen.
 
 ```bash
-bun add ./alneas-sitekit-0.2.1.tgz astro@^7.3.3
+bun add ./alneas-sitekit-0.3.0.tgz astro@^7.3.3
 ```
 
 Save as `example.ts`, then run `bun example.ts`:
@@ -70,7 +70,7 @@ English questions and issue reports are welcome through [GitHub Issues](https://
 - [Extension boundaries](https://tech-docs.alneas.com/sitekit/docs/extensions/)
 - [Verify a source candidate](https://tech-docs.alneas.com/sitekit/docs/guides/verify-source/)
 
-SiteKit is the new product name. The 0.2.0 packages are published; these guides describe the 0.2.1 release candidates. Portal links are navigation targets and do not establish that the portal serves this candidate revision. Keep candidate APIs out of the default released portal until each corresponding package is confirmed published; see the [documentation handoff](https://tech-docs.alneas.com/sitekit/docs/guides/release/#5-select-documentation-for-the-delivered-targets).
+SiteKit is the new product name. The 0.2.1 packages are published; these guides describe the 0.3.0 release candidates. Portal links are navigation targets and do not establish that the portal serves this candidate revision. Keep candidate APIs out of the default released portal until each corresponding package is confirmed published; see the [documentation handoff](https://tech-docs.alneas.com/sitekit/docs/guides/release/#5-select-documentation-for-the-delivered-targets).
 
 ---
 
@@ -102,10 +102,10 @@ Use the independent editing provider for host-owned content, with authentication
 
 ## Quickstart
 
-Use Node.js 24+. Bun 1.4.0 is used for repository development and the commands below; installed consumers may use npm, pnpm or Yarn. These examples target the 0.2.1 release candidate; until that version is confirmed readable from npm, install both local artifacts from the same verified source candidate. For the Worker example, configure a Queue producer binding named `ANALYTICS` and replace the example origin with your public site origin. The handler accepts validated POST batches at `/api/analytics`; the host owns abuse controls and downstream event processing. Queue acceptance does not establish downstream persistence. The origin allowlist is browser policy, not caller authentication.
+Use Node.js 24+. Bun 1.4.0 is used for repository development and the commands below; installed consumers may use npm, pnpm or Yarn. These examples target the 0.3.0 release candidate; until that version is confirmed readable from npm, install both local artifacts from the same verified source candidate. For the Worker example, configure a Queue producer binding named `ANALYTICS` and replace the example origin with your public site origin. The handler accepts validated POST batches at `/api/analytics`; the host owns abuse controls and downstream event processing. Queue acceptance does not establish downstream persistence. The origin allowlist is browser policy, not caller authentication.
 
 ```bash
-bun add ./alneas-sitekit-cloudflare-0.2.1.tgz ./alneas-sitekit-0.2.1.tgz astro@^7.3.3
+bun add ./alneas-sitekit-cloudflare-0.3.0.tgz ./alneas-sitekit-0.3.0.tgz astro@^7.3.3
 ```
 
 ```typescript
@@ -496,11 +496,11 @@ Source: `docs/guides/public-studio.md`
 Use Node.js 24 or later. The optional React table requires React and React DOM
 matching `^19.2.3`. Obtain the framework and Cloudflare artifacts from the same
 verified source candidate. This repository's packages are local release candidates;
-Appkit Core 0.2.2 / React 0.3.1 is published on npmjs.
+Appkit Core 0.2.2 / React 0.3.2 is published on npmjs.
 
 ```bash
-bun add ./alneas-sitekit-0.2.1.tgz ./alneas-sitekit-cloudflare-0.2.1.tgz
-bun add --exact --registry=https://registry.npmjs.org @alneas/appkit-core@0.2.2 @alneas/appkit-react@0.3.1 react@19.2.3 react-dom@19.2.3
+bun add ./alneas-sitekit-0.3.0.tgz ./alneas-sitekit-cloudflare-0.3.0.tgz
+bun add --exact --registry=https://registry.npmjs.org @alneas/appkit-core@0.2.2 @alneas/appkit-react@0.3.2 react@19.2.3 react-dom@19.2.3
 ```
 
 For a server-only adapter, install just Appkit Core and the Cloudflare artifact
@@ -900,10 +900,10 @@ Source: `docs/exports.md`
 
 ## Distribution status
 
-The 0.2.0 packages are published. This page targets the 0.2.1 release candidates; confirm their registry availability before adoption. The core and Cloudflare source candidates use the package names shown below; install their packed artifacts from the same verified candidate. `@alneas/appkit-core@0.2.2` and `@alneas/appkit-react@0.3.1` are public npmjs dependencies. A package subpath is an import target, not a separately installable package.
+The 0.2.1 packages are published. This page targets the 0.3.0 release candidates; confirm their registry availability before adoption. The core and Cloudflare source candidates use the package names shown below; install their packed artifacts from the same verified candidate. `@alneas/appkit-core@0.2.2` and `@alneas/appkit-react@0.3.2` are public npmjs dependencies. A package subpath is an import target, not a separately installable package.
 
 ```bash
-bun add ./alneas-sitekit-0.2.1.tgz ./alneas-sitekit-cloudflare-0.2.1.tgz astro
+bun add ./alneas-sitekit-0.3.0.tgz ./alneas-sitekit-cloudflare-0.3.0.tgz astro
 ```
 
 ## Core package
@@ -963,7 +963,7 @@ Package: `@alneas/sitekit-cloudflare`. Bindings and provider SDKs remain on the 
 | Feature | Requirements |
 | --- | --- |
 | Core configuration/build | Node.js 24+, Astro peer, Bun for the documented candidate scripts. |
-| Basic React screen | React and React DOM ^19.2.3, public Appkit React 0.3.1; one compatible React instance. |
+| Basic React screen | React and React DOM ^19.2.3, public Appkit React 0.3.2; one compatible React instance. |
 | Basic screen styling | `@alneas/appkit-react/styles` and core `/studio/basic.css`. |
 | Standalone collection table | Public Appkit stylesheet; no query/data-access provider needed. |
 | HTTP editing | Stable `StudioProvider`, same-origin endpoint and a server-enforced authentication/authorization policy. |
@@ -1075,11 +1075,11 @@ From the candidate root, put archives outside the checkout:
 
 ```bash
 artifact_dir=$(mktemp -d)
-bun pm pack --cwd packages/core --ignore-scripts --filename "$artifact_dir/alneas-sitekit-0.2.0.tgz"
-bun pm pack --cwd packages/cloudflare --ignore-scripts --filename "$artifact_dir/alneas-sitekit-cloudflare-0.2.0.tgz"
+bun pm pack --cwd packages/core --ignore-scripts --filename "$artifact_dir/alneas-sitekit-0.3.0.tgz"
+bun pm pack --cwd packages/cloudflare --ignore-scripts --filename "$artifact_dir/alneas-sitekit-cloudflare-0.3.0.tgz"
 ```
 
-Expected result: both tarballs exist in `$artifact_dir`; packing does not publish them. Copy the selected archives into a separate disposable consumer directory to use the quickstarts' `bun add ./alneas-sitekit-0.2.0.tgz` commands, or pass their absolute paths to `bun add`. Do not place archives in the checkout or commit them. Remove the temporary archives after verification.
+Expected result: both tarballs exist in `$artifact_dir`; packing does not publish them. Copy the selected archives into a separate disposable consumer directory to use the quickstarts' `bun add ./alneas-sitekit-0.3.0.tgz` commands, or pass their absolute paths to `bun add`. Do not place archives in the checkout or commit them. Remove the temporary archives after verification.
 
 These are development candidates. For a committed release candidate, use the [release guide](https://tech-docs.alneas.com/sitekit/docs/guides/release/) to prepare and validate a commit-bound bundle instead.
 
@@ -1348,14 +1348,11 @@ A prepared bundle establishes local source/artifact identity and completed check
 - Missing tags after successful publication: verify existing integrity and repair only missing required mappings; the release remains incomplete until confirmed.
 - Generated-document drift: edit canonical sources, run `bun run docs:prepare`, then rerun checks. Keep operator receipts outside approved public content.
 
-### 0.2.0 Appkit and documentation adoption
+### Verify the SiteKit 0.3.0 pair
 
-The unreleased 0.2.0 entries include optional Appkit Core 0.2.1 and React 0.3.0.
-The optional React peer now requires ^0.3.0; update that consumer dependency with
-SiteKit. React 0.3.0 itself declares Core 0.2.0 exactly, so a nested copy can remain
-without overriding upstream metadata. Both installed versions are verified.
-English and Japanese GitHub READMEs are paired; generated package README copies
-are checked for freshness. Portal ingestion still follows confirmed delivery.
+Deliver Core 0.3.0 before Cloudflare 0.3.0. The Cloudflare adapter requires Core
+`^0.3.0`. Build and test the pair with Appkit Core 0.2.2 and Appkit React 0.3.2.
+Advance the portal source revision after both packages are installable from npm.
 
 ---
 
