@@ -28,7 +28,8 @@ const services = () => resolveMarketingServices({ backend: 'standalone', scope }
 });
 const secret = 'measurement-consumer-test-secret-'.repeat(2);
 const authorize = createHmacMarketingAuthorizer({ now: () => now, keys: () => [{ id: 'source', secret, scope, operations: ['outcome', 'report'], outcomeSource: 'booking' }] });
-const handler = createMarketingHandler({ publicScope: () => scope, services, authorize });
+const campaign = { source: 'meta', medium: 'paid_social', campaign: 'd6240fc2-62bd-4a22-89dc-ba2438ab0406' };
+const handler = createMarketingHandler({ publicScope: () => scope, services, authorize, loadCampaigns: async () => [campaign] });
 const attributionId = 'b51e17ab-67f6-42ae-a63c-55e97ed7af92';
 const hex = bytes => Array.from(new Uint8Array(bytes), value => value.toString(16).padStart(2, '0')).join('');
 async function signed(path, body) {
@@ -43,19 +44,20 @@ async function signed(path, body) {
   return new Request(url, { method, headers: { 'Content-Type': 'application/json', 'X-SiteKit-Key-Id': 'source', 'X-SiteKit-Timestamp': timestamp, 'X-SiteKit-Signature': signature }, ...(body === undefined ? {} : { body: text }) });
 }
 try {
-  const batch = { events: [{ eventId: 'view', siteId: scope.siteId, event: 'page_view', occurredAt: '2026-10-10T00:00:00Z', pagePath: '/', consent: 'analytics', attributionId, campaign: { source: 'meta', medium: 'paid_social', campaign: 'autumn' } }] };
+  const batch = { events: [{ eventId: 'view', siteId: scope.siteId, event: 'page_view', occurredAt: '2026-10-10T00:00:00Z', pagePath: '/', consent: 'analytics', attributionId, campaign }] };
   const response = await handler(new Request('https://site.example/api/analytics', { method: 'POST', headers: { Origin: 'https://site.example', 'Content-Type': 'application/json' }, body: JSON.stringify(batch) }), {});
   assert.equal(response.status, 202);
   const outcome = { source: 'booking', eventId: 'confirmed-1', kind: 'booking', occurredAt: '2026-10-20T00:00:00Z', attributionId, amountMinor: 30000, currency: 'JPY' };
   assert.equal((await handler(await signed('/api/marketing/outcomes', outcome), {})).status, 202);
   assert.deepEqual(await (await handler(await signed('/api/marketing/outcomes', outcome), {})).json(), { accepted: true, duplicate: true });
-  await services().campaigns.importSpend(parseMarketingSpendCsv('id,occurredAt,source,medium,campaign,amountMinor,currency\na,2026-10-10T00:00:00Z,meta,paid_social,autumn,10000,JPY'));
+  await services().campaigns.importSpend(parseMarketingSpendCsv('id,occurredAt,source,medium,campaign,amountMinor,currency\na,2026-10-10T00:00:00Z,meta,paid_social,' + campaign.campaign + ',10000,JPY'));
   const report = await handler(await signed('/api/marketing/report?from=2026-10-01T00:00:00Z&to=2026-10-23T00:00:00Z&timezone=Asia%2FTokyo&currency=JPY'), {});
   assert.equal(report.status, 200);
   const payload = await report.json();
   assert.equal(payload.totals.confirmedConversions, 1);
   assert.equal(payload.totals.cpaMinor, 10000);
   assert.equal(payload.totals.roas, 3);
+  assert.equal(payload.campaigns.find(row => row.campaign === campaign.campaign)?.roas, 3);
   assert.equal(payload.totals.pageViews, 1);
   assert.equal(services().capabilities.socialPublishing, false);
   console.log('Installed standalone marketing: signed outcome replay, real SQLite persistence, CSV spending and campaign report passed.');

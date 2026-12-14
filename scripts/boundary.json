@@ -20,7 +20,7 @@
   ],
   "publicAppkitVersions": {
     "@alneas/appkit-core": "0.2.2",
-    "@alneas/appkit-react": "0.3.1"
+    "@alneas/appkit-react": "0.3.2"
   },
   "publicCoreDirectories": [
     "access",
@@ -69,6 +69,8 @@
     "management/index.ts",
     "management/managed.test.ts",
     "management/managed.ts",
+    "management/marketing-transfer.test.ts",
+    "management/marketing-transfer.ts",
     "management/standalone-transfer.test.ts",
     "management/standalone-transfer.ts",
     "management/standalone.test.ts",

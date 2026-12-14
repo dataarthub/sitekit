@@ -1,3 +1,4 @@
+import { rememberCampaignIdentity } from './storage.js';
 import { parseAnalyticsBatch } from '@alneas/sitekit/analytics';
 import { parseMarketingOutcome, parseMarketingReportQuery, parseMarketingScope, parseMarketingSpendImport, parseMarketingSpendCsv } from '@alneas/sitekit/marketing';
 import type { MarketingScope, MarketingServices } from '@alneas/sitekit/marketing';
@@ -23,11 +24,33 @@ export interface MarketingAuthorizationContext<TEnv> {
   /** Specific operation requested by the route. */
   operation: MarketingOperation;
 }
+/** Public identifiers used to match a registered UTM tuple. */
+export interface RegisteredMarketingCampaign {
+  /** Lowercase source identifier, from 1 to 32 characters. */
+  source: string;
+  /** Lowercase medium identifier, from 1 to 32 characters. */
+  medium: string;
+  /** Lowercase UUID v4 campaign identifier. */
+  campaign: string;
+  /** Optional lowercase UUID v4 creative identifier. */
+  content?: string;
+}
 /**
  * Host-owned authorization and provider bindings.
  * @typeParam TEnv - Server binding environment.
  */
 export interface MarketingHandlerOptions<TEnv> {
+  /**
+   * Resolve public campaign identifiers for the verified site.
+   * @param env - Host-provided server bindings.
+   * @param scope - Site and tenant resolved by the host.
+   * @returns The active catalog of at most 5,000 records. Omission disables campaign attribution.
+   * @example
+   * import type { MarketingHandlerOptions, RegisteredMarketingCampaign } from '@alneas/sitekit-cloudflare/marketing';
+   * export const load: MarketingHandlerOptions<Record<string, readonly RegisteredMarketingCampaign[]>>['loadCampaigns'] =
+   *   async (sites, scope) => sites[scope.siteId] ?? [];
+   */
+  loadCampaigns?: (env:TEnv, scope:MarketingScope) => Promise<readonly RegisteredMarketingCampaign[]>;
   /**
    * Resolves the public event site's scope from server configuration.
    * @param env - Server bindings.
@@ -137,7 +160,32 @@ export function createMarketingHandler<TEnv>(options: MarketingHandlerOptions<TE
         return json(await service.campaigns.importSpend(input), 202);
       }
       const input = await readJson(request);
-      if (publicIntake) return json(await service.analytics.ingest(parseAnalyticsBatch(input)), 202);
+      if (publicIntake) {
+        const catalogOnly = !!input && typeof input === 'object' && 'campaignCatalog' in input &&
+          input.campaignCatalog === true && Object.keys(input).length === 1;
+        const batch = catalogOnly ? undefined : parseAnalyticsBatch(input);
+        let campaigns: RegisteredMarketingCampaign[] = [];
+        if (options.loadCampaigns && (catalogOnly || batch?.events.some(e => e.campaign?.campaign))) {
+          try {
+            const rows = await options.loadCampaigns(env, scope);
+            const id = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+            if (rows.length <= 5000) campaigns = rows.filter(row =>
+              /^[a-z][a-z_]{0,31}$/.test(row.source) && /^[a-z][a-z_]{0,31}$/.test(row.medium) &&
+              id.test(row.campaign) && (row.content === undefined || id.test(row.content))
+            ).map(({source,medium,campaign,content}) => ({source,medium,campaign,...(content ? {content} : {})}));
+          } catch { /* No campaign dimensions on a failed registry read. */ }
+        }
+        if (!batch) return json({campaigns});
+        rememberCampaignIdentity(batch);
+        for (const event of batch.events) {
+          const c = event.campaign;
+          const match = c && campaigns.find(row => row.source === c.source && row.medium === c.medium &&
+            row.campaign === c.campaign && row.content === c.content);
+          delete event.campaign;
+          if (match) event.campaign = match;
+        }
+        return json(await service.analytics.ingest(batch), 202);
+      }
       if (operation === 'outcome') {
         const value = parseMarketingOutcome(input);
         if (!principal!.outcomeSource || value.source !== principal!.outcomeSource) return json({ error: 'source_not_allowed' }, 403);
