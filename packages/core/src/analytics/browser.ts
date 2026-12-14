@@ -9,7 +9,13 @@ export interface BrowserAnalyticsOptions {
    * Host site identifier used to scope the operation.
    */
   siteId: string;
-  /** Fetch current approved campaign tuples for this site without sending URL values. */
+  /**
+   * Fetch current approved campaign tuples for this site without sending URL values.
+   * @returns The catalog array. Omit the callback to disable registered UTM attribution.
+   * @example
+   * import type { BrowserAnalyticsOptions } from '@alneas/sitekit/analytics';
+   * export const load: BrowserAnalyticsOptions['loadCampaigns'] = async () => [];
+   */
   loadCampaigns?: () => Promise<unknown>;
   /** Same-origin intake URL, resolved against the current page; defaults to /api/analytics. */
   endpoint?: string;

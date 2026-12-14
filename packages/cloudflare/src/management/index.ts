@@ -14,3 +14,4 @@ export {createD1TransferArchive} from './transfer-archive.js';
 export {createStandaloneTransferData,transferBusinessSchemaSql} from './standalone-transfer.js';
 export {createAuthorityDeliveryDriver} from './authority-driver.js';
 export { createMarketingTransfer } from './marketing-transfer.js';
+export type { MarketingTransferExecutor, MarketingTransferRow } from './marketing-transfer.js';

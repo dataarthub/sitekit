@@ -40,7 +40,16 @@ export interface RegisteredMarketingCampaign {
  * @typeParam TEnv - Server binding environment.
  */
 export interface MarketingHandlerOptions<TEnv> {
-  /** Resolve public campaign dimensions for the verified site. Omission disables campaign attribution. */
+  /**
+   * Resolve public campaign identifiers for the verified site.
+   * @param env - Host-provided server bindings.
+   * @param scope - Site and tenant resolved by the host.
+   * @returns The active catalog of at most 5,000 records. Omission disables campaign attribution.
+   * @example
+   * import type { MarketingHandlerOptions, RegisteredMarketingCampaign } from '@alneas/sitekit-cloudflare/marketing';
+   * export const load: MarketingHandlerOptions<Record<string, readonly RegisteredMarketingCampaign[]>>['loadCampaigns'] =
+   *   async (sites, scope) => sites[scope.siteId] ?? [];
+   */
   loadCampaigns?: (env:TEnv, scope:MarketingScope) => Promise<readonly RegisteredMarketingCampaign[]>;
   /**
    * Resolves the public event site's scope from server configuration.
