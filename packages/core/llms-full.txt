@@ -1748,6 +1748,16 @@ No reference, withdrawn permission or an expired lookback produces an unattribut
 
 The store hashes references before persistence. Forgetting atomically clears existing links and stores a scoped hash revocation marker, so delayed events cannot restore them. Retention cleanup removes measurement records but retains these minimal revocation markers; retire them only as part of an explicit installation/data lifecycle policy. Long-lived browser tabs rotate expired references before emitting events or handing them to an integration.
 
+### Register campaign identifiers
+
+Use SiteKit Core and SiteKit Cloudflare 0.3.0 or later for registered UTM attribution. In the Standalone example, add public campaign records to `campaigns` in `sitekit.config.json`, or provide an HTTPS catalog through `SITEKIT_CAMPAIGNS_ENDPOINT`. The Worker appends the configured site ID to the catalog base URL and checks the returned site ID and origin.
+
+For a custom host, supply `loadCampaigns` to both `createMarketingHandler` and `initBrowserAnalytics`. The server callback returns approved records for the verified site. The browser callback posts `{"campaignCatalog":true}` to the same-origin `/api/analytics` endpoint and returns the response's `campaigns` array. Use `referrerPolicy: 'no-referrer'` and a bounded request timeout, as in the Standalone example. The request body contains only the catalog flag.
+
+Each record declares `source`, `medium`, and `campaign`, with optional `content`. Use lowercase source and medium identifiers with letters or underscores, starting with a letter and limited to 32 characters. Use lowercase UUID v4 values for campaign and content. Set `utm_source`, `utm_medium`, `utm_campaign`, and, when registered, `utm_content` to the exact configured values. Use the same source, medium, and campaign identifiers in spending imports to join spending and outcomes in reports.
+
+After consent, the browser checks the complete tuple against the site catalog. The server checks it again at ingestion. Missing, unavailable, or unmatched catalogs leave events without registered campaign attribution. Keep the catalog limited to public identifiers. Private pages are skipped, and free-form campaign terms and click identifiers are excluded from automatic collection.
+
 ### 3. Use protected integration routes
 
 | Route | Method and input | Result |

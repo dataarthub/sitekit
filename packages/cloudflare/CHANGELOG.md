@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+### Minor Changes
+
+- 43d906b: Expose createMarketingTransfer from the management entry for hosts that transfer measurements and revocations within an existing SQLite transaction. Standalone D1 uses the same row mapping.
+- 43d906b: Expose createStoredMarketingServices for host-owned transactional measurement storage. Existing D1 integrations retain the same service entry point.
+- 43d906b: Use a site-scoped loadCampaigns callback to enable approved UTM identifiers after consent. Revalidate sessions and incoming events against active campaigns. Standalone analytics handlers drop campaign dimensions unless a trusted catalog is configured.
+
+  In the Standalone example, populate campaigns in sitekit.config.json with source, medium, campaign (UUID v4) and optional content (UUID v4), or set SITEKIT_CAMPAIGNS_ENDPOINT to the HTTPS catalog base ending in /public/sites/api/campaigns. The Worker appends the site ID and checks the returned site ID and origin. A failed lookup disables attribution. Replaying an event after catalog changes preserves its original attribution. The browser isolates identity conflicts during batch retries.
+
+### Patch Changes
+
+- Updated dependencies [43d906b]
+  - @alneas/sitekit@0.3.0
+
 ## 0.2.1
 
 ### Patch Changes
